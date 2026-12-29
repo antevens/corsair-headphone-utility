@@ -1,10 +1,85 @@
 #!/bin/bash
 #
-# Apply the corsair-headset udev rules to devices that are already connected.
+# Apply the corsair-headset udev rules to connected devices and start the tray icon in the
+# desktop sessions that are already running.
 
 set -euo pipefail
 
-if [[ "${1:-}" == 'configure' && -S /run/udev/control ]]; then
-  udevadm control --reload-rules
-  udevadm trigger --subsystem-match=hidraw --action=change
+readonly tray_pattern='^(/usr/bin/)?corsair-headset tray$'
+
+#######################################
+# Reload the udev rules and apply them to connected hidraw devices.
+#######################################
+function apply_udev_rules() {
+  if [[ -S /run/udev/control ]]; then
+    udevadm control --reload-rules
+    udevadm trigger --subsystem-match=hidraw --action=change
+  fi
+}
+
+#######################################
+# List the users with a graphical login session.
+# Outputs:
+#   Writes one user name per line to stdout.
+#######################################
+function desktop_users() {
+  local session
+  local -a sessions
+  mapfile -t sessions < <(loginctl list-sessions --no-legend | awk '{print $1}')
+  for session in "${sessions[@]}"; do
+    if [[ "$(loginctl show-session "${session}" --property=Class --value)" != 'user' ]]; then
+      continue
+    fi
+    case "$(loginctl show-session "${session}" --property=Type --value)" in
+      x11 | wayland) loginctl show-session "${session}" --property=Name --value ;;
+    esac
+  done | sort -u
+}
+
+#######################################
+# Stop the user's running tray icon, which may be an older version, and start the installed
+# one in the user's systemd instance, which shares the desktop session's bus.
+# Arguments:
+#   User name.
+#######################################
+function restart_tray() {
+  local user="$1"
+  local i
+  if pgrep -u "${user}" -f "${tray_pattern}" > /dev/null; then
+    pkill -u "${user}" -f "${tray_pattern}"
+    for (( i = 0; i < 50; i++ )); do
+      if ! pgrep -u "${user}" -f "${tray_pattern}" > /dev/null; then
+        break
+      fi
+      sleep 0.1
+    done
+  fi
+  if ! systemd-run --user --machine="${user}@.host" --collect --quiet \
+    --description='Corsair headset tray icon' /usr/bin/corsair-headset tray; then
+    echo "corsair-headset: could not start the tray icon for ${user}; run 'corsair-headset tray'" >&2
+  fi
+}
+
+#######################################
+# Configure the package.
+# Arguments:
+#   Maintainer script action and its arguments.
+#######################################
+function main() {
+  if [[ "${1:-}" != 'configure' ]]; then
+    return
+  fi
+  apply_udev_rules
+  if [[ -d /run/systemd/system ]]; then
+    local user
+    local -a users
+    mapfile -t users < <(desktop_users)
+    for user in "${users[@]}"; do
+      restart_tray "${user}"
+    done
+  fi
+}
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  main "$@"
 fi

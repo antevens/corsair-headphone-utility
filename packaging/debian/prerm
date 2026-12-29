@@ -1,0 +1,11 @@
+#!/bin/bash
+#
+# Stop running corsair-headset tray icons before the package is removed.
+
+set -euo pipefail
+
+readonly tray_pattern='^(/usr/bin/)?corsair-headset tray$'
+
+if [[ "${1:-}" == 'remove' ]] && pgrep -f "${tray_pattern}" > /dev/null; then
+  pkill -f "${tray_pattern}"
+fi

@@ -60,7 +60,7 @@ fmt-check:
 ## lint: run staticcheck and shellcheck
 lint:
 	go run honnef.co/go/tools/cmd/staticcheck@$(STATICCHECK_VERSION) ./...
-	shellcheck --enable=require-variable-braces packaging/build-deb.sh packaging/debian/postinst
+	shellcheck --enable=require-variable-braces packaging/build-deb.sh packaging/debian/postinst packaging/debian/prerm
 
 ## dist: build release binaries, udev rules, .deb packages and checksums in dist/
 dist: $(DIST_BINARIES) dist/$(RULES) deb

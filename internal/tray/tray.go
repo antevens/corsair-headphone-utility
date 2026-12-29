@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"fyne.io/systray"
+	"github.com/godbus/dbus/v5"
 
 	"corsair-headphone-utility/internal/headset"
 )
@@ -16,6 +17,8 @@ import (
 const (
 	pollInterval      = time.Minute
 	reconnectInterval = 5 * time.Second
+	// busName is owned on the session bus by the running tray icon, one per session.
+	busName = "corsair_headset.Tray"
 )
 
 var (
@@ -24,13 +27,27 @@ var (
 		0, time.Minute, 5 * time.Minute, 10 * time.Minute, 15 * time.Minute, 30 * time.Minute, time.Hour,
 	}
 	errNoDevice = errors.New("no supported Corsair headset found")
+	// ErrAlreadyRunning is returned by Run when the session already shows the tray icon.
+	ErrAlreadyRunning = errors.New("the tray icon is already running in this session")
 )
 
 // Run shows the tray icon until Quit is chosen. devicePath selects a hidraw node;
 // an empty path uses the first supported device. A non-nil trace receives every report.
-func Run(devicePath string, trace io.Writer) {
+func Run(devicePath string, trace io.Writer) error {
+	conn, err := dbus.SessionBus()
+	if err != nil {
+		return fmt.Errorf("connecting to the session bus: %w", err)
+	}
+	reply, err := conn.RequestName(busName, dbus.NameFlagDoNotQueue)
+	if err != nil {
+		return fmt.Errorf("requesting bus name %s: %w", busName, err)
+	}
+	if reply != dbus.RequestNameReplyPrimaryOwner {
+		return ErrAlreadyRunning
+	}
 	a := &app{devicePath: devicePath, trace: trace, actions: make(chan func())}
 	systray.Run(a.onReady, nil)
+	return nil
 }
 
 // app owns the headset connection; all its methods except onReady run on the loop goroutine.

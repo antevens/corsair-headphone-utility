@@ -64,6 +64,7 @@ function main() {
   install -D -m 0644 "${script_dir}/${package_name}-tray.desktop" \
     "${staging}/etc/xdg/autostart/${package_name}-tray.desktop"
   install -D -m 0755 "${script_dir}/debian/postinst" "${staging}/DEBIAN/postinst"
+  install -D -m 0755 "${script_dir}/debian/prerm" "${staging}/DEBIAN/prerm"
   echo "/etc/xdg/autostart/${package_name}-tray.desktop" > "${staging}/DEBIAN/conffiles"
 
   local size

@@ -31,8 +31,12 @@ sudo apt install ./corsair-headset_<version>_amd64.deb
 
 The package installs the binary, the udev rules that give the logged-in user access to the
 headset, a menu entry for the tray icon, and an autostart entry in `/etc/xdg/autostart` that
-starts the tray icon with every desktop session from the next login. To stop it starting, turn
-it off in the desktop's autostart settings (Xfce: Session and Startup, Application Autostart).
+starts the tray icon with every desktop session. Installing or upgrading the package also starts
+the tray icon in desktop sessions that are already running, replacing an older version, and
+removing it stops them. To stop it starting at login, turn it off in the desktop's autostart
+settings (Xfce: Session and Startup, Application Autostart).
+
+Only one tray icon runs per session; starting another reports that it is already running.
 
 ### From source
 

@@ -87,8 +87,7 @@ func run(args []string, out io.Writer) error {
 		_, err := fmt.Fprintln(out, version)
 		return err
 	case command == "tray" && len(params) == 0:
-		tray.Run(*devicePath, trace)
-		return nil
+		return tray.Run(*devicePath, trace)
 	case command == "status" && len(params) == 0:
 		return open(func(h *headset.Headset) error { return status(h, out) })
 	case command == "set" && len(params) == 2:
