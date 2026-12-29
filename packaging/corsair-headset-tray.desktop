@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Corsair Headset
+Comment=Battery level and settings of Corsair headsets
+Exec=corsair-headset tray
+Icon=audio-headset
+Terminal=false
+Categories=Utility;
+X-GNOME-Autostart-enabled=true

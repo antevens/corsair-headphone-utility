@@ -1,0 +1,10 @@
+#!/bin/bash
+#
+# Apply the corsair-headset udev rules to devices that are already connected.
+
+set -euo pipefail
+
+if [[ "${1:-}" == 'configure' && -S /run/udev/control ]]; then
+  udevadm control --reload-rules
+  udevadm trigger --subsystem-match=hidraw --action=change
+fi
